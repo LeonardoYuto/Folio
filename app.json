@@ -27,7 +27,9 @@
       "expo-router",
       "expo-sqlite",
       "expo-font",
-      "expo-status-bar"
+      "expo-status-bar",
+      "@config-plugins/react-native-pdf",
+      "@config-plugins/react-native-blob-util"
     ]
   }
 }

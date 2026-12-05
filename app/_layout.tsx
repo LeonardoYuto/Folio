@@ -1,46 +1,15 @@
 import { useEffect } from 'react';
 import { Stack, SplashScreen } from 'expo-router';
-import { useFonts } from 'expo-font';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import {
-  Newsreader_400Regular,
-  Newsreader_500Medium,
-  Newsreader_600SemiBold,
-  Newsreader_700Bold,
-  Newsreader_400Regular_Italic,
-} from '@expo-google-fonts/newsreader';
-import {
-  PlusJakartaSans_400Regular,
-  PlusJakartaSans_500Medium,
-  PlusJakartaSans_600SemiBold,
-  PlusJakartaSans_700Bold,
-  PlusJakartaSans_400Regular_Italic,
-} from '@expo-google-fonts/plus-jakarta-sans';
-import {
-  JetBrainsMono_400Regular,
-  JetBrainsMono_500Medium,
-  JetBrainsMono_700Bold,
-} from '@expo-google-fonts/jetbrains-mono';
+import { FolioDatabaseProvider } from '../src/db/DatabaseProvider';
+import { useFolioFonts } from '../src/theme/fonts';
+import { colors } from '../src/theme/tokens';
 
 void SplashScreen.preventAutoHideAsync().catch(() => {});
 
 export default function RootLayout() {
-  const [fontsLoaded, fontError] = useFonts({
-    Newsreader_400Regular,
-    Newsreader_500Medium,
-    Newsreader_600SemiBold,
-    Newsreader_700Bold,
-    Newsreader_400Regular_Italic,
-    PlusJakartaSans_400Regular,
-    PlusJakartaSans_500Medium,
-    PlusJakartaSans_600SemiBold,
-    PlusJakartaSans_700Bold,
-    PlusJakartaSans_400Regular_Italic,
-    JetBrainsMono_400Regular,
-    JetBrainsMono_500Medium,
-    JetBrainsMono_700Bold,
-  });
+  const [fontsLoaded, fontError] = useFolioFonts();
 
   useEffect(() => {
     if (fontsLoaded || fontError) {
@@ -55,12 +24,14 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <StatusBar style="dark" />
-      <Stack
-        screenOptions={{
-          headerShown: false,
-          contentStyle: { backgroundColor: '#F7F8F5' },
-        }}
-      />
+      <FolioDatabaseProvider>
+        <Stack
+          screenOptions={{
+            headerShown: false,
+            contentStyle: { backgroundColor: colors.bgCanvas },
+          }}
+        />
+      </FolioDatabaseProvider>
     </SafeAreaProvider>
   );
 }

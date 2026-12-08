@@ -9,6 +9,7 @@ import React, {
 } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { colors, radius, space, typography } from '../theme/tokens';
+import { toFriendlyErrorMessage } from '../utils/errorMessages';
 import { openFolioDatabase, type SqlExecutor } from './client';
 import {
   NoteRepository,
@@ -47,11 +48,12 @@ export function FolioDatabaseProvider({ children }: FolioDatabaseProviderProps) 
       const opened = await openFolioDatabase();
       setDb(opened);
     } catch (err) {
-      const message =
-        err instanceof Error && err.message.trim().length > 0
-          ? err.message
-          : 'Não foi possível preparar seus livros e anotações salvos no aparelho.';
-      setError(message);
+      setError(
+        toFriendlyErrorMessage(
+          err,
+          'Não foi possível preparar seus livros e anotações salvos no aparelho.',
+        ),
+      );
     } finally {
       setLoading(false);
     }

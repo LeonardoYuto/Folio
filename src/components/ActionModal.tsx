@@ -8,8 +8,8 @@ import {
   ActivityIndicator,
   KeyboardAvoidingView,
   Modal,
-  Platform,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -43,6 +43,8 @@ export interface ActionModalProps {
   cancelLabel?: string;
   /** Mensagem exibida caso o usuário tente enviar o campo vazio. */
   emptyErrorMessage?: string;
+  /** Erro externo opcional (ex.: validação numérica exibida abaixo do campo). */
+  externalError?: string | null;
   maxLength?: number;
   /** Bloqueia ações e mostra indicador enquanto salva. */
   loading?: boolean;
@@ -64,6 +66,7 @@ export function ActionModal({
   submitLabel = 'Salvar',
   cancelLabel = 'Cancelar',
   emptyErrorMessage = 'Digite um nome para continuar.',
+  externalError = null,
   maxLength = 120,
   loading = false,
   onCancel,
@@ -124,10 +127,13 @@ export function ActionModal({
     onSubmit(trimmed);
   };
 
+  const displayedError = error ?? externalError ?? null;
+
   return (
     <Modal
       visible={visible}
       transparent
+      statusBarTranslucent
       animationType="fade"
       onShow={scheduleFocus}
       onRequestClose={() => {
@@ -137,7 +143,7 @@ export function ActionModal({
       }}
     >
       <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        behavior="padding"
         style={styles.overlay}
       >
         <Pressable
@@ -151,80 +157,89 @@ export function ActionModal({
           accessibilityLabel="Fechar janela"
         />
 
-        <View
-          style={styles.card}
-          accessibilityViewIsModal
+        <ScrollView
+          style={styles.scrollView}
+          contentContainerStyle={styles.scrollContent}
+          keyboardShouldPersistTaps="handled"
+          bounces={false}
+          showsVerticalScrollIndicator={false}
+          pointerEvents="box-none"
         >
-          <Text style={styles.title}>{title}</Text>
+          <View
+            style={styles.card}
+            accessibilityViewIsModal
+          >
+            <Text style={styles.title}>{title}</Text>
 
-          {description ? (
-            <Text style={styles.description}>{description}</Text>
-          ) : null}
+            {description ? (
+              <Text style={styles.description}>{description}</Text>
+            ) : null}
 
-          {label ? <Text style={styles.fieldLabel}>{label}</Text> : null}
+            {label ? <Text style={styles.fieldLabel}>{label}</Text> : null}
 
-          <TextInput
-            ref={inputRef}
-            value={value}
-            onChangeText={handleChangeText}
-            placeholder={placeholder}
-            placeholderTextColor={colors.textSecondary}
-            maxLength={maxLength}
-            editable={!loading}
-            selectTextOnFocus
-            returnKeyType="done"
-            onSubmitEditing={handleSubmit}
-            onFocus={() => setIsFocused(true)}
-            onBlur={() => setIsFocused(false)}
-            accessibilityLabel={label ?? title}
-            style={[
-              styles.input,
-              !label ? styles.inputNoLabelSpacing : null,
-              isFocused ? styles.inputFocused : null,
-              error ? styles.inputError : null,
-            ]}
-          />
-
-          {error ? (
-            <Text style={styles.errorText} accessibilityLiveRegion="polite">
-              {error}
-            </Text>
-          ) : null}
-
-          <View style={styles.actionsRow}>
-            <Pressable
-              onPress={onCancel}
-              disabled={loading}
-              accessibilityRole="button"
-              accessibilityLabel={cancelLabel}
-              style={({ pressed }) => [
-                styles.cancelButton,
-                pressed && !loading ? styles.cancelButtonPressed : null,
-                loading ? styles.buttonDisabled : null,
+            <TextInput
+              ref={inputRef}
+              value={value}
+              onChangeText={handleChangeText}
+              placeholder={placeholder}
+              placeholderTextColor={colors.textSecondary}
+              maxLength={maxLength}
+              editable={!loading}
+              selectTextOnFocus
+              returnKeyType="done"
+              onSubmitEditing={handleSubmit}
+              onFocus={() => setIsFocused(true)}
+              onBlur={() => setIsFocused(false)}
+              accessibilityLabel={label ?? title}
+              style={[
+                styles.input,
+                !label ? styles.inputNoLabelSpacing : null,
+                isFocused ? styles.inputFocused : null,
+                Boolean(displayedError) ? styles.inputError : null,
               ]}
-            >
-              <Text style={styles.cancelLabel}>{cancelLabel}</Text>
-            </Pressable>
+            />
 
-            <Pressable
-              onPress={handleSubmit}
-              disabled={loading}
-              accessibilityRole="button"
-              accessibilityLabel={submitLabel}
-              style={({ pressed }) => [
-                styles.submitButton,
-                pressed && !loading ? styles.submitButtonPressed : null,
-                loading ? styles.buttonDisabled : null,
-              ]}
-            >
-              {loading ? (
-                <ActivityIndicator size="small" color={colors.accentOnPrimary} />
-              ) : (
-                <Text style={styles.submitLabel}>{submitLabel}</Text>
-              )}
-            </Pressable>
+            {displayedError ? (
+              <Text style={styles.errorText} accessibilityLiveRegion="polite">
+                {displayedError}
+              </Text>
+            ) : null}
+
+            <View style={styles.actionsRow}>
+              <Pressable
+                onPress={onCancel}
+                disabled={loading}
+                accessibilityRole="button"
+                accessibilityLabel={cancelLabel}
+                style={({ pressed }) => [
+                  styles.cancelButton,
+                  pressed && !loading ? styles.cancelButtonPressed : null,
+                  loading ? styles.buttonDisabled : null,
+                ]}
+              >
+                <Text style={styles.cancelLabel}>{cancelLabel}</Text>
+              </Pressable>
+
+              <Pressable
+                onPress={handleSubmit}
+                disabled={loading}
+                accessibilityRole="button"
+                accessibilityLabel={submitLabel}
+                style={({ pressed }) => [
+                  styles.submitButton,
+                  pressed && !loading ? styles.submitButtonPressed : null,
+                  loading ? styles.buttonDisabled : null,
+                ]}
+              >
+                {loading ? (
+                  <ActivityIndicator size="small" color={colors.accentOnPrimary} />
+                ) : (
+                  <Text style={styles.submitLabel}>{submitLabel}</Text>
+                )}
+              </Pressable>
+            </View>
           </View>
-        </View>
+        </ScrollView>
       </KeyboardAvoidingView>
     </Modal>
   );
@@ -236,6 +251,14 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(22, 27, 24, 0.45)',
     justifyContent: 'center',
     paddingHorizontal: space.xl,
+  },
+  scrollView: {
+    width: '100%',
+    flexGrow: 0,
+    flexShrink: 1,
+  },
+  scrollContent: {
+    paddingVertical: space.lg,
   },
   card: {
     backgroundColor: colors.bgSurface,

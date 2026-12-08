@@ -1,4 +1,5 @@
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import { ArrowLeft, BookmarkPlus, FileText, Trash2 } from 'lucide-react-native';
 import React, {
   type ComponentRef,
@@ -13,7 +14,6 @@ import {
   AppState,
   Keyboard,
   KeyboardAvoidingView,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -447,14 +447,19 @@ export default function NoteScreen() {
 
     Keyboard.dismiss();
     await flushSave();
-    router.navigate({
-      pathname: '/reader/[workspaceId]',
+    const targetHref = {
+      pathname: '/reader/[workspaceId]' as const,
       params: {
         workspaceId: resolvedWorkspaceId,
         page: String(targetPage),
         jump: String(Date.now()),
       },
-    });
+    };
+    if (isFromReader) {
+      router.dismissTo(targetHref);
+      return;
+    }
+    router.navigate(targetHref);
   };
 
   const handleConfirmDelete = async () => {
@@ -499,6 +504,7 @@ export default function NoteScreen() {
   if (loading) {
     return (
       <SafeAreaView style={styles.safeArea}>
+        <StatusBar style="dark" />
         <View style={styles.centered}>
           <ActivityIndicator size="large" color={colors.accentPrimary} />
         </View>
@@ -509,6 +515,7 @@ export default function NoteScreen() {
   if (!note) {
     return (
       <SafeAreaView style={styles.safeArea}>
+        <StatusBar style="dark" />
         <View style={styles.centered}>
           <EmptyState
             icon={FileText}
@@ -536,6 +543,7 @@ export default function NoteScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
+      <StatusBar style="dark" />
       <View style={styles.topBar}>
         <Pressable
           onPress={() => void handleBack()}
@@ -556,38 +564,11 @@ export default function NoteScreen() {
           </Text>
         </Pressable>
 
-        <Pressable
-          onPress={saveStatus === 'error' ? () => void flushSave() : undefined}
-          disabled={saveStatus !== 'error'}
-          accessibilityLabel={
-            saveStatus === 'saving'
-              ? 'Salvando alterações'
-              : saveStatus === 'error'
-                ? 'Erro ao salvar, toque para tentar novamente'
-                : 'Alterações salvas'
-          }
-          style={styles.statusWrapper}
-        >
-          <Text
-            style={[
-              styles.saveStatusText,
-              saveStatus === 'saved' ? styles.saveStatusSaved : null,
-              saveStatus === 'error' ? styles.saveStatusError : null,
-            ]}
-            numberOfLines={1}
-          >
-            {saveStatus === 'saving'
-              ? 'Salvando...'
-              : saveStatus === 'error'
-                ? 'Erro ao salvar'
-                : 'Salvo'}
-          </Text>
-        </Pressable>
-
         <View style={styles.rightActions}>
           <View style={styles.modeSwitch} accessibilityRole="tablist">
             <Pressable
               onPress={() => handleSwitchMode('edit')}
+              hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
               accessibilityRole="tab"
               accessibilityState={{ selected: mode === 'edit' }}
               accessibilityLabel="Modo editar"
@@ -608,6 +589,7 @@ export default function NoteScreen() {
 
             <Pressable
               onPress={() => handleSwitchMode('preview')}
+              hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
               accessibilityRole="tab"
               accessibilityState={{ selected: mode === 'preview' }}
               accessibilityLabel="Modo visualizar"
@@ -642,16 +624,55 @@ export default function NoteScreen() {
         </View>
       </View>
 
-      {contextBreadcrumb ? (
-        <View style={styles.contextStrip}>
-          <Text style={styles.contextBreadcrumb} numberOfLines={1}>
+      <View style={styles.contextStrip}>
+        {contextBreadcrumb ? (
+          <Text
+            style={styles.contextBreadcrumb}
+            numberOfLines={1}
+            ellipsizeMode="tail"
+          >
             {contextBreadcrumb}
           </Text>
+        ) : null}
+
+        <View style={styles.contextMetaRow}>
+          <Pressable
+            onPress={saveStatus === 'error' ? () => void flushSave() : undefined}
+            disabled={saveStatus !== 'error'}
+            hitSlop={saveStatus === 'error' ? 8 : undefined}
+            accessibilityRole={saveStatus === 'error' ? 'button' : 'text'}
+            accessibilityLabel={
+              saveStatus === 'saving'
+                ? 'Salvando alterações'
+                : saveStatus === 'error'
+                  ? 'Erro ao salvar, toque para tentar novamente'
+                  : 'Alterações salvas'
+            }
+            style={({ pressed }) => [
+              styles.saveStatusButton,
+              saveStatus === 'error' ? styles.saveStatusErrorPill : null,
+              pressed && saveStatus === 'error' ? styles.saveStatusPressed : null,
+            ]}
+          >
+            <Text
+              style={[
+                styles.saveStatusText,
+                saveStatus === 'saved' ? styles.saveStatusSaved : null,
+                saveStatus === 'error' ? styles.saveStatusError : null,
+              ]}
+            >
+              {saveStatus === 'saving'
+                ? 'Salvando...'
+                : saveStatus === 'error'
+                  ? 'Erro ao salvar'
+                  : 'Salvo'}
+            </Text>
+          </Pressable>
 
           {mode === 'edit' ? (
             <Pressable
               onPress={openPageNumberModal}
-              hitSlop={6}
+              hitSlop={8}
               accessibilityRole="button"
               accessibilityLabel="Alterar página do atalho rápido"
               style={({ pressed }) => [
@@ -669,71 +690,75 @@ export default function NoteScreen() {
               </Text>
             </Pressable>
           ) : (
-            <Text style={styles.updatedLabel} numberOfLines={1}>
+            <Text style={styles.updatedLabel}>
               {formatRelativeDatePtBr(note.updatedAt)}
             </Text>
           )}
         </View>
-      ) : null}
+      </View>
 
-      {mode === 'edit' ? (
-        <KeyboardAvoidingView
-          style={styles.editorContainer}
-          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        >
-          <View style={styles.editorSurface}>
-            <TextInput
-              ref={editorInputRef}
-              multiline
-              value={content}
-              onChangeText={(nextText) =>
-                updateContentAndScheduleSave(nextText, false)
-              }
-              onSelectionChange={(event) => {
-                selectionRef.current = event.nativeEvent.selection;
-              }}
-              placeholder={
-                '# Título da nota\n\nEscreva seus resumos em Markdown e toque em + Pág. para inserir atalhos clicáveis de volta ao livro.'
-              }
-              placeholderTextColor={colors.textSecondary}
-              textAlignVertical="top"
-              autoCapitalize="sentences"
-              scrollEnabled
-              accessibilityLabel="Editor Markdown da nota"
-              style={styles.markdownInput}
+      <KeyboardAvoidingView
+        style={styles.editorContainer}
+        behavior="padding"
+        enabled={mode === 'edit'}
+      >
+        {mode === 'edit' ? (
+          <>
+            <View style={styles.editorSurface}>
+              <TextInput
+                ref={editorInputRef}
+                multiline
+                value={content}
+                onChangeText={(nextText) =>
+                  updateContentAndScheduleSave(nextText, false)
+                }
+                onSelectionChange={(event) => {
+                  selectionRef.current = event.nativeEvent.selection;
+                }}
+                placeholder={
+                  '# Título da nota\n\nEscreva seus resumos em Markdown e toque em + Pág. para inserir atalhos clicáveis de volta ao livro.'
+                }
+                placeholderTextColor={colors.textSecondary}
+                textAlignVertical="top"
+                autoCapitalize="sentences"
+                scrollEnabled
+                accessibilityLabel="Editor Markdown da nota"
+                style={styles.markdownInput}
+              />
+            </View>
+
+            <MarkdownToolbar
+              pageNumber={activePage}
+              onAction={handleToolbarAction}
+              onPagePress={() => handleToolbarAction('pageLink')}
+              onPageLongPress={openPageNumberModal}
             />
-          </View>
+          </>
+        ) : (
+          <ScrollView
+            style={styles.previewScroll}
+            contentContainerStyle={styles.previewContent}
+            showsVerticalScrollIndicator={false}
+          >
+            <MarkdownViewer
+              markdown={content}
+              onPagePress={(page) => void handleJumpToPage(page)}
+              onToggleChecklist={handleToggleChecklist}
+              showReferencedPagesSummary
+            />
 
-          <MarkdownToolbar
-            pageNumber={activePage}
-            onAction={handleToolbarAction}
-            onPagePress={() => handleToolbarAction('pageLink')}
-            onPageLongPress={openPageNumberModal}
-          />
-        </KeyboardAvoidingView>
-      ) : (
-        <ScrollView
-          style={styles.previewScroll}
-          contentContainerStyle={styles.previewContent}
-          showsVerticalScrollIndicator={false}
-        >
-          <MarkdownViewer
-            markdown={content}
-            onPagePress={(page) => void handleJumpToPage(page)}
-            onToggleChecklist={handleToggleChecklist}
-            showReferencedPagesSummary
-          />
-
-          <Text style={styles.previewFooterHint}>
-            Toque em qualquer selo Pág. X para voltar direto à página no PDF
-          </Text>
-        </ScrollView>
-      )}
+            <Text style={styles.previewFooterHint}>
+              Toque em qualquer selo Pág. X para voltar direto à página no PDF
+            </Text>
+          </ScrollView>
+        )}
+      </KeyboardAvoidingView>
 
       <ActionModal
         visible={pageModalVisible}
         title="Inserir atalho de página"
-        description={pageModalError ?? pageModalDefaultDescription}
+        description={pageModalDefaultDescription}
+        externalError={pageModalError}
         label="Número da página"
         placeholder="Ex.: 42"
         initialValue={activePage ? String(activePage) : ''}
@@ -805,11 +830,17 @@ const styles = StyleSheet.create({
     includeFontPadding: false,
     flexShrink: 1,
   },
-  statusWrapper: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: space.xs,
+  saveStatusButton: {
+    alignSelf: 'flex-start',
+  },
+  saveStatusErrorPill: {
+    backgroundColor: colors.statusDangerTint,
+    paddingHorizontal: space.sm,
+    paddingVertical: 2,
+    borderRadius: radius.pill,
+  },
+  saveStatusPressed: {
+    opacity: 0.78,
   },
   saveStatusText: {
     ...typography.bodySm,
@@ -820,6 +851,7 @@ const styles = StyleSheet.create({
   },
   saveStatusError: {
     color: colors.statusDanger,
+    fontFamily: fontFamilies.jakartaSemiBold,
   },
   rightActions: {
     flexDirection: 'row',
@@ -863,19 +895,22 @@ const styles = StyleSheet.create({
     backgroundColor: colors.bgSubtle,
   },
   contextStrip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: space.sm,
-    paddingHorizontal: space.xl,
+    paddingHorizontal: space.lg,
     paddingBottom: space.sm,
+    gap: space.xs + 2,
     borderBottomWidth: 1,
     borderBottomColor: colors.borderSubtle,
   },
   contextBreadcrumb: {
     ...typography.bodySm,
     color: colors.textSecondary,
-    flex: 1,
+  },
+  contextMetaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    flexWrap: 'wrap',
+    gap: space.sm,
   },
   pageTrigger: {
     flexDirection: 'row',

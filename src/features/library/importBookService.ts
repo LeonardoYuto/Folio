@@ -93,8 +93,9 @@ export async function importBookFromDevice(
       : 0;
   const fileSizeBytes = stored.fileSizeBytes > 0 ? stored.fileSizeBytes : assetSize;
 
+  let created: CreateWorkspaceResult;
   try {
-    return await deps.createWorkspace({
+    created = await deps.createWorkspace({
       id: workspaceId,
       title,
       author: null,
@@ -112,4 +113,15 @@ export async function importBookFromDevice(
     }
     throw error;
   }
+
+  // Limpa a cópia temporária em cache criada pelo expo-document-picker após o import concluir com sucesso.
+  if (
+    !deps.pickDocument &&
+    sourceUri !== stored.fileUri &&
+    /^file:\/\/.*\/cache\//i.test(sourceUri)
+  ) {
+    void deleteStoredPdf(sourceUri).catch(() => {});
+  }
+
+  return created;
 }

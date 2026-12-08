@@ -481,6 +481,28 @@ function pushTextSpan(spans: MarkdownInlineSpan[], text: string): void {
   spans.push({ type: 'text', text });
 }
 
+const INLINE_PAGE_LINK_PATTERN = /\[[^\]\r\n]+\]\(pdf:\/\/page\/\d+\)/;
+
+function pushStyledInlineSpans(
+  spans: MarkdownInlineSpan[],
+  content: string,
+  styleType: 'bold' | 'italic',
+): void {
+  if (INLINE_PAGE_LINK_PATTERN.test(content)) {
+    const innerSpans = parseInlineSpans(content);
+    for (const inner of innerSpans) {
+      if (inner.type === 'text') {
+        spans.push({ type: styleType, text: inner.text });
+      } else {
+        spans.push(inner);
+      }
+    }
+    return;
+  }
+
+  spans.push({ type: styleType, text: content });
+}
+
 function hasValidItalicUnderscoreBoundary(input: string, start: number, end: number): boolean {
   const prev = start > 0 ? input[start - 1] : '';
   const next = end < input.length ? input[end] : '';
@@ -534,22 +556,9 @@ export function parseInlineSpans(input: string): MarkdownInlineSpan[] {
     } else if (match[4] !== undefined) {
       pushTextSpan(spans, match[4]);
     } else if (match[5] !== undefined || match[6] !== undefined) {
-      const boldContent = match[5] ?? match[6] ?? '';
-      if (/\[[^\]\r\n]+\]\(pdf:\/\/page\/\d+\)/.test(boldContent)) {
-        const innerSpans = parseInlineSpans(boldContent);
-        for (const inner of innerSpans) {
-          if (inner.type === 'text') {
-            spans.push({ type: 'bold', text: inner.text });
-          } else {
-            spans.push(inner);
-          }
-        }
-      } else {
-        spans.push({ type: 'bold', text: boldContent });
-      }
+      pushStyledInlineSpans(spans, match[5] ?? match[6] ?? '', 'bold');
     } else if (match[7] !== undefined || match[8] !== undefined) {
-      const italicContent = match[7] ?? match[8] ?? '';
-      spans.push({ type: 'italic', text: italicContent });
+      pushStyledInlineSpans(spans, match[7] ?? match[8] ?? '', 'italic');
     }
 
     cursor = matchIndex + fullMatch.length;

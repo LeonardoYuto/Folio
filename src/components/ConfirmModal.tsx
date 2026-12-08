@@ -52,6 +52,7 @@ export function ConfirmModal({
     <Modal
       visible={visible}
       transparent
+      statusBarTranslucent
       animationType="fade"
       onRequestClose={() => {
         if (!loading) {

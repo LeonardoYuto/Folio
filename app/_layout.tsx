@@ -30,7 +30,15 @@ export default function RootLayout() {
             headerShown: false,
             contentStyle: { backgroundColor: colors.bgCanvas },
           }}
-        />
+        >
+          <Stack.Screen
+            name="reader/[workspaceId]"
+            getId={({ params }) => {
+              const wsId = params?.workspaceId;
+              return Array.isArray(wsId) ? wsId[0] : wsId;
+            }}
+          />
+        </Stack>
       </FolioDatabaseProvider>
     </SafeAreaProvider>
   );

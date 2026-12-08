@@ -80,6 +80,8 @@ export default function ReaderScreen() {
   const hasLoadedWorkspaceRef = useRef(false);
   const dirtyProgressRef = useRef(false);
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const inFlightSaveRef = useRef<Promise<void> | null>(null);
+  const isLeavingRef = useRef(false);
   const handledRoutePageRef = useRef<{
     workspaceId: string;
     rawPage: string | undefined;
@@ -111,32 +113,58 @@ export default function ReaderScreen() {
         saveTimerRef.current = null;
       }
 
-      const targetWorkspaceId = latestWorkspaceIdRef.current;
-      if (!targetWorkspaceId || !hasLoadedWorkspaceRef.current) {
+      if (!override && !dirtyProgressRef.current && !inFlightSaveRef.current) {
         return;
       }
 
-      if (!override && !dirtyProgressRef.current) {
-        return;
-      }
+      const executeSave = async () => {
+        const targetWorkspaceId = latestWorkspaceIdRef.current;
+        if (!targetWorkspaceId || !hasLoadedWorkspaceRef.current) {
+          return;
+        }
 
-      dirtyProgressRef.current = false;
-      const lastPage = override?.lastPage ?? latestPageRef.current;
-      const nextTotalPages = override?.totalPages ?? latestTotalPagesRef.current;
-      const nextNotebookId =
-        override?.lastNotebookId !== undefined
-          ? override.lastNotebookId
-          : latestNotebookIdRef.current;
+        if (!override && !dirtyProgressRef.current) {
+          return;
+        }
 
-      try {
-        await workspaces.updateReadingProgress(targetWorkspaceId, {
-          lastPage,
-          totalPages: nextTotalPages,
-          lastNotebookId: nextNotebookId,
-        });
-      } catch {
-        // Evita falha silenciosa ou unhandled rejection se o workspace não existir mais.
-      }
+        const lastPage = override?.lastPage ?? latestPageRef.current;
+        const nextTotalPages =
+          override?.totalPages ?? latestTotalPagesRef.current;
+        const nextNotebookId =
+          override?.lastNotebookId !== undefined
+            ? override.lastNotebookId
+            : latestNotebookIdRef.current;
+
+        try {
+          await workspaces.updateReadingProgress(targetWorkspaceId, {
+            lastPage,
+            totalPages: nextTotalPages,
+            lastNotebookId: nextNotebookId,
+          });
+
+          if (
+            latestWorkspaceIdRef.current === targetWorkspaceId &&
+            latestPageRef.current === lastPage &&
+            latestTotalPagesRef.current === nextTotalPages &&
+            latestNotebookIdRef.current === nextNotebookId
+          ) {
+            dirtyProgressRef.current = false;
+          }
+        } catch {
+          // Mantém dirtyProgressRef ativo para permitir nova tentativa se o SQLite falhar.
+          dirtyProgressRef.current = true;
+        }
+      };
+
+      const previous = inFlightSaveRef.current ?? Promise.resolve();
+      const next = previous.then(executeSave, executeSave).finally(() => {
+        if (inFlightSaveRef.current === next) {
+          inFlightSaveRef.current = null;
+        }
+      });
+
+      inFlightSaveRef.current = next;
+      await next;
     },
     [workspaces],
   );
@@ -294,6 +322,7 @@ export default function ReaderScreen() {
   useFocusEffect(
     useCallback(() => {
       let active = true;
+      isLeavingRef.current = false;
 
       if (workspaceId && hasLoadedWorkspaceRef.current) {
         Promise.all([
@@ -355,13 +384,21 @@ export default function ReaderScreen() {
     return found?.name ?? 'Geral';
   }, [notebooks, activeNotebookId]);
 
-  const handleBack = useCallback(() => {
-    void flushProgressSave();
-    if (router.canGoBack()) {
-      router.back();
+  const handleBack = useCallback(async () => {
+    if (isLeavingRef.current) {
       return;
     }
-    router.replace(workspaceId ? workspaceRoute(workspaceId) : libraryRoute());
+    isLeavingRef.current = true;
+    try {
+      await flushProgressSave();
+      if (router.canGoBack()) {
+        router.back();
+        return;
+      }
+      router.replace(workspaceId ? workspaceRoute(workspaceId) : libraryRoute());
+    } catch {
+      isLeavingRef.current = false;
+    }
   }, [flushProgressSave, router, workspaceId]);
 
   const handleLoadComplete = useCallback(
@@ -484,7 +521,10 @@ export default function ReaderScreen() {
         style={[styles.loadingScreen, { backgroundColor: palette.backgroundColor }]}
       >
         <StatusBar style={palette.statusBarStyle} />
-        <ActivityIndicator size="large" color={colors.accentPrimary} />
+        <ActivityIndicator
+          size="large"
+          color={theme === 'dark' ? '#7CCDB3' : colors.accentPrimary}
+        />
         <Text style={[styles.loadingText, { color: palette.inkColor }]}>
           Preparando leitura...
         </Text>

@@ -474,5 +474,41 @@ describe('markdownToolbar', () => {
         { type: 'text', text: ', site e [Pág. 0](pdf://page/0)' },
       ]);
     });
+
+    it('interpreta chips pdf://page/<N> dentro de itálico com *...* e _..._', () => {
+      expect(parseInlineSpans('*ver [Pág. 42](pdf://page/42)*')).toEqual([
+        { type: 'italic', text: 'ver ' },
+        {
+          type: 'pageLink',
+          page: 42,
+          label: 'Pág. 42',
+          raw: '[Pág. 42](pdf://page/42)',
+        },
+      ]);
+
+      expect(parseInlineSpans('_ver [Pág. 7](pdf://page/7)_')).toEqual([
+        { type: 'italic', text: 'ver ' },
+        {
+          type: 'pageLink',
+          page: 7,
+          label: 'Pág. 7',
+          raw: '[Pág. 7](pdf://page/7)',
+        },
+      ]);
+
+      expect(
+        parseInlineSpans('*ver [Pág. 42](pdf://page/42) e revisar* depois'),
+      ).toEqual([
+        { type: 'italic', text: 'ver ' },
+        {
+          type: 'pageLink',
+          page: 42,
+          label: 'Pág. 42',
+          raw: '[Pág. 42](pdf://page/42)',
+        },
+        { type: 'italic', text: ' e revisar' },
+        { type: 'text', text: ' depois' },
+      ]);
+    });
   });
 });

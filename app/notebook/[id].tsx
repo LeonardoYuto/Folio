@@ -1,4 +1,5 @@
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import { ArrowLeft, FileText, Plus, Search } from 'lucide-react-native';
 import React, { useCallback, useMemo, useState } from 'react';
 import {
@@ -227,6 +228,7 @@ export default function NotebookScreen() {
   if (loading) {
     return (
       <SafeAreaView style={styles.safeArea}>
+        <StatusBar style="dark" />
         <View style={styles.centered}>
           <ActivityIndicator size="large" color={colors.accentPrimary} />
         </View>
@@ -237,6 +239,7 @@ export default function NotebookScreen() {
   if (!notebook) {
     return (
       <SafeAreaView style={styles.safeArea}>
+        <StatusBar style="dark" />
         <View style={styles.centered}>
           <EmptyState
             icon={FileText}
@@ -266,6 +269,7 @@ export default function NotebookScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
+      <StatusBar style="dark" />
       <View style={styles.container}>
         <View style={styles.topBar}>
           <Pressable
@@ -286,6 +290,7 @@ export default function NotebookScreen() {
             disabled={creatingNote}
             accessibilityRole="button"
             accessibilityLabel="Criar nova nota neste caderno"
+            accessibilityState={{ busy: creatingNote, disabled: creatingNote }}
             style={({ pressed }) => [
               styles.newNoteButton,
               pressed && !creatingNote ? styles.newNoteButtonPressed : null,

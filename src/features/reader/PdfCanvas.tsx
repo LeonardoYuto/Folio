@@ -130,6 +130,7 @@ export function PdfCanvas({
   const pdfRef = useRef<PdfRef>(null);
 
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [isPdfLoaded, setIsPdfLoaded] = useState(false);
 
   // Mantém a página inicial estável por instância de <Pdf> para que onPageChanged não
   // atualize a prop `page` durante a rolagem e dispare recarregamento nativo em drawPdf().
@@ -173,6 +174,10 @@ export function PdfCanvas({
   }, [fileUri]);
 
   useEffect(() => {
+    setIsPdfLoaded(false);
+  }, [mountConfig.key, fileUri]);
+
+  useEffect(() => {
     const targetPage = clampReaderPage(page, totalPages);
     if (lastReportedPageRef.current === targetPage) {
       return;
@@ -191,6 +196,7 @@ export function PdfCanvas({
   const handleLoadComplete = useCallback(
     (loadedPages: number) => {
       isLoadedRef.current = true;
+      setIsPdfLoaded(true);
       setLoadError(null);
       onLoadComplete?.(loadedPages);
 
@@ -224,6 +230,7 @@ export function PdfCanvas({
         error instanceof Error
           ? error
           : new Error('Não foi possível renderizar este arquivo PDF.');
+      setIsPdfLoaded(true);
       setLoadError(normalizedError.message);
       onError?.(normalizedError);
     },
@@ -379,14 +386,7 @@ export function PdfCanvas({
               styles.progressContainer,
               { backgroundColor: palette.backgroundColor },
             ]}
-            renderActivityIndicator={() => (
-              <View style={styles.loadingState}>
-                <ActivityIndicator size="large" color={colors.accentPrimary} />
-                <Text style={[styles.loadingLabel, { color: palette.inkColor }]}>
-                  Abrindo páginas do livro...
-                </Text>
-              </View>
-            )}
+            renderActivityIndicator={() => <></>}
             onLoadComplete={(numberOfPages) => handleLoadComplete(numberOfPages)}
             onPageChanged={handlePageChanged}
             onPageSingleTap={handleSingleTap}
@@ -400,6 +400,25 @@ export function PdfCanvas({
           pointerEvents="none"
           style={[StyleSheet.absoluteFill, palette.overlayStyle]}
         />
+      ) : null}
+
+      {!isPdfLoaded && loadError === null ? (
+        <View
+          pointerEvents="none"
+          style={[
+            StyleSheet.absoluteFill,
+            styles.loadingState,
+            { backgroundColor: palette.backgroundColor },
+          ]}
+        >
+          <ActivityIndicator
+            size="large"
+            color={theme === 'dark' ? '#7CCDB3' : colors.accentPrimary}
+          />
+          <Text style={[styles.loadingLabel, { color: palette.inkColor }]}>
+            Abrindo páginas do livro...
+          </Text>
+        </View>
       ) : null}
 
       {showHorizontalTabs ? (

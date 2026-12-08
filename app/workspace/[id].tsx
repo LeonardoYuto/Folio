@@ -1,4 +1,5 @@
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import {
   AlertCircle,
   ArrowLeft,
@@ -29,6 +30,7 @@ import {
 } from '../../src/components';
 import { useFolioRepositories } from '../../src/db/DatabaseProvider';
 import type { NotebookSummary, Workspace } from '../../src/domain/types';
+import { deleteBookWorkspace } from '../../src/features/library/deleteBookService';
 import { BookSummaryCard } from '../../src/features/workspace/BookSummaryCard';
 import {
   OptionsSheetModal,
@@ -42,6 +44,7 @@ import {
 } from '../../src/navigation/routes';
 import { deleteStoredPdf } from '../../src/services/pdfStorage';
 import { colors, radius, space, typography } from '../../src/theme/tokens';
+import { toFriendlyErrorMessage } from '../../src/utils/errorMessages';
 import { formatRelativeDatePtBr } from '../../src/utils/formatters';
 
 type WorkspaceRouteParams = {
@@ -90,13 +93,6 @@ function formatDeleteWorkspaceDescription(notebookCount: number): string {
     return 'Isso removerá permanentemente a cópia local do PDF e 1 caderno de estudo deste aparelho.';
   }
   return `Isso removerá permanentemente a cópia local do PDF e os ${notebookCount} cadernos de estudo deste aparelho.`;
-}
-
-function getErrorMessage(error: unknown, fallback: string): string {
-  if (error instanceof Error && error.message.trim().length > 0) {
-    return error.message.trim();
-  }
-  return fallback;
 }
 
 /**
@@ -190,7 +186,7 @@ export default function WorkspaceScreen() {
             return;
           }
           setLoadError(
-            getErrorMessage(
+            toFriendlyErrorMessage(
               err,
               'Não foi possível carregar as informações deste livro.',
             ),
@@ -261,7 +257,7 @@ export default function WorkspaceScreen() {
         setActionModal(null);
       } catch (err) {
         setActionError(
-          getErrorMessage(
+          toFriendlyErrorMessage(
             err,
             'Não foi possível salvar a alteração. Tente novamente.',
           ),
@@ -298,14 +294,22 @@ export default function WorkspaceScreen() {
       }
 
       if (confirmModal.type === 'deleteWorkspace') {
-        await workspaces.softDeleteWorkspace(workspace.id);
-        await deleteStoredPdf(workspace.fileUri);
+        await deleteBookWorkspace(workspace, {
+          softDeleteWorkspace: (id) => workspaces.softDeleteWorkspace(id),
+          deletePdf: async (uri) => {
+            try {
+              await deleteStoredPdf(uri);
+            } catch {
+              // Não prende o usuário na tela de um workspace já excluído no SQLite se a remoção física falhar.
+            }
+          },
+        });
         setConfirmModal(null);
         router.replace(libraryRoute());
       }
     } catch (err) {
       setActionError(
-        getErrorMessage(
+        toFriendlyErrorMessage(
           err,
           'Não foi possível concluir a exclusão. Tente novamente.',
         ),
@@ -484,6 +488,7 @@ export default function WorkspaceScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right', 'bottom']}>
+      <StatusBar style="dark" />
       <View style={styles.topBar}>
         <Pressable
           onPress={handleBack}

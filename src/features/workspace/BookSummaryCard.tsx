@@ -303,5 +303,6 @@ const styles = StyleSheet.create({
     ...typography.labelMd,
     color: colors.accentOnPrimary,
     includeFontPadding: false,
+    flexShrink: 1,
   },
 });

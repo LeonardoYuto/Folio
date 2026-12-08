@@ -1,4 +1,5 @@
 import { useFocusEffect, useRouter } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import {
   AlertCircle,
   NotebookText,
@@ -15,7 +16,7 @@ import {
   Text,
   View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
   ConfirmModal,
@@ -49,7 +50,7 @@ function toFriendlyErrorMessage(error: unknown, fallback: string): string {
   if (error instanceof Error) {
     const msg = error.message.trim();
     const hasTechnicalJargon =
-      /sqlite|sql|documentdirectory|enoent|eaccess|stack|exception|null pointer/i.test(
+      /sqlite|sql|documentdirectory|enoent|eaccess|stack|exception|null pointer|uuid|file:\/\/|content:\/\/|\buri\b|cannot read|undefined is not|failed to|network request|error:/i.test(
         msg,
       );
     if (msg.length > 0 && msg.length <= 160 && !hasTechnicalJargon) {
@@ -61,6 +62,7 @@ function toFriendlyErrorMessage(error: unknown, fallback: string): string {
 
 export default function LibraryScreen() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const { workspaces } = useFolioRepositories();
 
   const [workspacesList, setWorkspacesList] = useState<WorkspaceSummary[]>([]);
@@ -211,6 +213,7 @@ export default function LibraryScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
+      <StatusBar style="dark" />
       <View style={styles.header}>
         <Text style={styles.brand}>Folio</Text>
 
@@ -263,7 +266,10 @@ export default function LibraryScreen() {
         </View>
       ) : showEmptyLibrary ? (
         <ScrollView
-          contentContainerStyle={styles.emptyScrollContent}
+          contentContainerStyle={[
+            styles.emptyScrollContent,
+            { paddingBottom: space.xxl + insets.bottom },
+          ]}
           showsVerticalScrollIndicator={false}
         >
           <EmptyState
@@ -292,7 +298,10 @@ export default function LibraryScreen() {
         </ScrollView>
       ) : (
         <ScrollView
-          contentContainerStyle={styles.scrollContent}
+          contentContainerStyle={[
+            styles.scrollContent,
+            { paddingBottom: space.xxl + space.md + insets.bottom },
+          ]}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >

@@ -318,6 +318,7 @@ const styles = StyleSheet.create({
   primaryButtonLabel: {
     ...typography.labelMd,
     color: colors.accentOnPrimary,
+    flexShrink: 1,
   },
   secondaryButton: {
     minHeight: 42,
@@ -338,5 +339,6 @@ const styles = StyleSheet.create({
   secondaryButtonLabel: {
     ...typography.labelMd,
     color: colors.accentPrimary,
+    flexShrink: 1,
   },
 });

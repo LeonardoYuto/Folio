@@ -255,6 +255,7 @@ export function QuickNotebookSheet({
       <Modal
         visible={visible && !createModalOpen}
         transparent
+        statusBarTranslucent
         animationType="slide"
         onRequestClose={onClose}
       >

@@ -43,6 +43,8 @@ interface OverlayThemeColors {
   badgeBg: string;
   badgeBorder: string;
   badgeInk: string;
+  sliderTrackMin: string;
+  sliderThumb: string;
 }
 
 function getOverlayColors(theme: ReaderTheme): OverlayThemeColors {
@@ -57,6 +59,8 @@ function getOverlayColors(theme: ReaderTheme): OverlayThemeColors {
         badgeBg: colors.accentTint,
         badgeBorder: colors.accentBorder,
         badgeInk: colors.accentPrimary,
+        sliderTrackMin: colors.accentPrimary,
+        sliderThumb: colors.accentPrimary,
       };
     case 'dark':
       return {
@@ -68,6 +72,8 @@ function getOverlayColors(theme: ReaderTheme): OverlayThemeColors {
         badgeBg: '#1D332D',
         badgeBorder: '#2C4F45',
         badgeInk: '#CBE4DA',
+        sliderTrackMin: '#7CCDB3',
+        sliderThumb: '#7CCDB3',
       };
     case 'light':
     default:
@@ -80,6 +86,8 @@ function getOverlayColors(theme: ReaderTheme): OverlayThemeColors {
         badgeBg: colors.accentTint,
         badgeBorder: colors.accentBorder,
         badgeInk: colors.accentPrimary,
+        sliderTrackMin: colors.accentPrimary,
+        sliderThumb: colors.accentPrimary,
       };
   }
 }
@@ -138,6 +146,8 @@ export function ReaderOverlays({
   return (
     <View
       pointerEvents={visible ? 'box-none' : 'none'}
+      importantForAccessibility={visible ? 'auto' : 'no-hide-descendants'}
+      accessibilityElementsHidden={!visible}
       style={StyleSheet.absoluteFill}
     >
       <Animated.View
@@ -226,9 +236,9 @@ export function ReaderOverlays({
           step={1}
           value={safeCurrentPage}
           disabled={totalPages <= 1}
-          minimumTrackTintColor={colors.accentPrimary}
+          minimumTrackTintColor={overlayColors.sliderTrackMin}
           maximumTrackTintColor={overlayColors.borderColor}
-          thumbTintColor={colors.accentPrimary}
+          thumbTintColor={overlayColors.sliderThumb}
           accessibilityLabel="Selecionar página do livro"
           onValueChange={(value) => {
             const rounded = clampReaderPage(Math.round(value), totalPages);
